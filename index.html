@@ -4,328 +4,466 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-title" content="Fernbedienung">
-<meta name="theme-color" content="#050409">
+<meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Mac Fernbedienung</title>
+<title>Fernbedienung</title>
 <style>
   :root {
     --text: #fff;
-    --text-2: rgba(255, 255, 255, .62);
-    --text-3: rgba(255, 255, 255, .42);
-    --glass: rgba(255, 255, 255, .09);
-    --glass-border: rgba(255, 255, 255, .10);
-    --track: rgba(255, 255, 255, .22);
-    --fill: rgba(255, 255, 255, .92);
-    --ink: #17122b;
+    --text-2: rgba(235, 235, 245, .6);
+    --text-3: rgba(235, 235, 245, .3);
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --rocker: #232325;
+    --fill: #ececf0;
+    --ink: #111114;
     --green: #30d158;
     --orange: #ff9f0a;
     --red: #ff453a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { background: #050409; }
+  html {
+    min-height: 100%;
+    background: #000 linear-gradient(180deg, #1d1d20 0%, #000 55%) no-repeat fixed;
+  }
   html, body { margin: 0; color: var(--text); }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none;
     overscroll-behavior: none;
   }
-  input { -webkit-user-select: text; user-select: text; }
-
-  /* Hintergrund wie bei der AirPlay-Anzeige: dunkel mit weichen Farbflächen */
-  .glow { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: #050409; }
-  .glow span { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform; }
-  .glow .a { width: 115vmax; height: 115vmax; left: -55vmax; top: -60vmax; background: #6b3df2; opacity: .55;
-             animation: drift-a 22s ease-in-out infinite alternate; }
-  .glow .b { width: 100vmax; height: 100vmax; right: -55vmax; bottom: -55vmax; background: #2a6bff; opacity: .38;
-             animation: drift-b 26s ease-in-out infinite alternate; }
-  .glow .c { width: 60vmax; height: 60vmax; right: -25vmax; top: 18vmax; background: #c03bd9; opacity: .16;
-             animation: drift-a 30s ease-in-out infinite alternate-reverse; }
-  .shade { position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.55)); }
-  @keyframes drift-a { to { transform: translate(8vmax, 6vmax) scale(1.08); } }
-  @keyframes drift-b { to { transform: translate(-6vmax, -8vmax) scale(1.05); } }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+  svg { display: block; }
+  .rounded { font-family: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
 
   main {
-    max-width: 520px; margin: 0 auto;
+    max-width: 460px; margin: 0 auto;
     min-height: 100vh; min-height: 100dvh;
-    padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 22px);
-    display: flex; flex-direction: column; gap: 18px;
+    padding: calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 18px);
+    display: flex; flex-direction: column; align-items: center;
   }
 
-  .eyebrow {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 12px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase;
-    color: var(--text-2);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 10px currentColor; color: var(--red); }
-  body[data-mode="connected"] .dot { background: var(--green); color: var(--green); }
-  body[data-mode="connecting"] .dot { background: var(--orange); color: var(--orange); }
-
-  h1 { margin: 6px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1;
-       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .card {
-    background: var(--glass); border: 1px solid var(--glass-border); border-radius: 28px;
-    -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
-  }
-
-  /* Verbindungs-Karten (je nach Zustand) */
-  .panel { display: none; padding: 20px 22px; }
-  .panel h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
-  .panel p, .panel li { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
-  .panel ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
-  .panel b { color: var(--text); }
-  body[data-mode="setup"] #panel-setup,
-  body[data-mode="standalone"] #panel-standalone,
-  body[data-mode="code"] #panel-code,
-  body[data-mode="badcode"] #panel-code,
-  body[data-mode="disconnected"] #panel-connect,
-  body[data-mode="connecting"] #panel-connect { display: block; }
-  #code-error { display: none; color: var(--orange); margin-bottom: 8px; }
-  body[data-mode="badcode"] #code-error { display: block; }
-
-  .primary {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    width: 100%; height: 58px; margin-top: 14px; border: 0; border-radius: 99px;
-    background: var(--fill); color: var(--ink);
-    font: inherit; font-size: 17px; font-weight: 700; touch-action: manipulation;
-    transition: transform .15s, opacity .2s;
-  }
-  .primary:active { transform: scale(.97); }
-  .primary svg { width: 22px; height: 22px; }
-  body[data-mode="connecting"] #connect-button { opacity: .55; pointer-events: none; }
-  .panel .small { margin-top: 10px; font-size: 13px; color: var(--text-3); }
-  .code-input {
-    display: block; width: 100%; margin-top: 14px; height: 58px; padding: 0 14px; border-radius: 18px;
-    border: 1px solid var(--glass-border); background: rgba(0, 0, 0, .28); color: #fff;
-    font: 700 22px ui-monospace, Menlo, monospace; letter-spacing: .12em; text-align: center; text-transform: uppercase;
-  }
-  .code-input:focus { outline: 2px solid rgba(255,255,255,.5); }
-  .message { margin-top: 10px; min-height: 20px; font-size: 14px; color: var(--text-3); text-align: center; }
-
-  /* Akku */
-  .battery { padding: 20px 22px 18px; }
-  .battery-head { display: flex; align-items: center; justify-content: space-between; }
-  .battery .eyebrow { color: var(--text-3); }
-  .big { display: flex; align-items: baseline; gap: 4px; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .big b { font-size: 64px; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
-  .big small { font-size: 26px; font-weight: 700; color: var(--text-2); }
-  .bolt { width: 30px; height: 30px; color: var(--green); opacity: 0; transform: scale(.6); transition: .35s; }
-  .battery.charging .bolt { opacity: 1; transform: none; }
-  .bar { height: 8px; margin: 16px 0 12px; border-radius: 99px; background: var(--track); overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--fill); transition: width .6s, background-color .4s; }
-  .battery.charging .bar i { background: var(--green); }
-  .battery.low .bar i { background: var(--orange); }
-  .battery.critical .bar i { background: var(--red); }
-  .sub { font-size: 15px; font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
-
-  /* Große Regler wie im Kontrollzentrum */
-  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .control { display: flex; flex-direction: column; gap: 10px; transition: opacity .3s; }
-  .label { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
-  .label .eyebrow { font-size: 11px; }
-  .label b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .slider {
-    --v: 0;
-    position: relative; height: clamp(210px, 37vh, 340px); border-radius: 32px; overflow: hidden;
-    background: rgba(255, 255, 255, .12); border: 1px solid var(--glass-border);
-    -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
-    touch-action: none; cursor: pointer; transition: transform .25s;
-  }
-  .slider.active { transform: scale(1.025); }
-  .slider .fill {
-    position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v) * 100%);
-    background: var(--fill); transition: height .12s ease-out, opacity .3s;
-  }
-  .slider.active .fill { transition: none; }
-  .slider .icon {
-    position: absolute; left: 50%; bottom: 24px; width: 34px; height: 34px; margin-left: -17px;
-    color: var(--text); transition: color .2s; pointer-events: none;
-  }
-  .slider.covered .icon { color: var(--ink); }
-  .control.muted .slider .fill { opacity: .35; }
-  .control.disabled { opacity: .38; }
-  .control.disabled .slider { pointer-events: none; }
-  .note { font-size: 13px; color: var(--text-3); padding: 0 4px; min-height: 16px;
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  /* Knöpfe */
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  /* ---------- oben: Mac ---------- */
   .pill {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    height: 56px; border-radius: 99px; border: 1px solid var(--glass-border);
-    background: var(--glass); color: var(--text);
-    -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
-    font: inherit; font-size: 16px; font-weight: 600; touch-action: manipulation;
-    transition: background-color .25s, color .25s, transform .15s;
+    display: inline-flex; align-items: center; gap: 9px; max-width: 100%;
+    padding: 11px 18px; border-radius: 99px; background: #262628;
+    font-size: 16px; font-weight: 600; transition: transform .15s;
   }
-  .pill svg { width: 22px; height: 22px; }
-  .pill:active { transform: scale(.96); }
-  .pill.on { background: var(--fill); color: var(--ink); }
-  .pill:disabled { opacity: .38; }
+  .pill:active { transform: scale(.95); }
+  .pill .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+  .pill .laptop { width: 19px; height: 19px; }
+  .pill .chev { width: 11px; height: 11px; color: var(--text-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--red); }
+  body[data-mode="connected"] .dot { background: var(--green); }
+  body[data-mode="init"] .dot, body[data-mode="connecting"] .dot, body[data-mode="approval"] .dot { background: var(--orange); }
 
-  .hint { display: none; position: relative; padding: 16px 46px 16px 18px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+  .battery-line {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 26px; margin-top: 16px; font-size: 15px; color: var(--text-2);
+  }
+  .battery-line b { color: var(--text); font-size: 17px; font-weight: 600; }
+  .battery-icon { width: 27px; height: 14px; color: var(--text); }
+  .battery-line.charging .battery-icon { color: var(--green); }
+  .battery-line.low .battery-icon { color: var(--orange); }
+  .battery-line.critical .battery-icon { color: var(--red); }
+  .battery-icon .bolt { display: none; }
+  .battery-line.empty .battery-icon { visibility: hidden; }
+  .battery-line.charging .battery-icon .bolt { display: block; }
+
+  /* ---------- Steuerung ---------- */
+  .controls {
+    flex: 1; width: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+    gap: 18px; padding-top: 18px; transition: opacity .3s;
+  }
+  body:not([data-mode="connected"]) .controls { opacity: .25; pointer-events: none; }
+  body[data-mode="setup"] .controls, body[data-mode="standalone"] .controls { visibility: hidden; }
+
+  .rockers { display: flex; gap: 22px; }
+  .rocker-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; transition: opacity .3s; }
+  .rocker-wrap.disabled { opacity: .4; }
+  .rocker-wrap.disabled .rocker { pointer-events: none; }
+  .rocker {
+    --v: 0;
+    position: relative; width: 118px; height: clamp(220px, 42vh, 400px);
+    border-radius: 46px; overflow: hidden; background: var(--rocker);
+    touch-action: none; cursor: pointer; transition: transform .2s;
+  }
+  .rocker.active { transform: scale(1.02); }
+  .rocker .fill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v) * 100%);
+    background: var(--fill); transition: height .15s ease-out, opacity .25s;
+  }
+  .rocker.active .fill { transition: none; }
+  .rocker-wrap.muted .fill { opacity: .35; }
+  .rocker .sym {
+    position: absolute; left: 50%; color: #fff; transition: color .15s;
+    transform: translateX(-50%); pointer-events: none;
+  }
+  .rocker .plus { top: 28px; width: 26px; height: 26px; }
+  .rocker .minus { bottom: 28px; width: 26px; height: 26px; }
+  .rocker .center { top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); color: rgba(255, 255, 255, .8); }
+  .rocker.cover-top .plus, .rocker.cover-bottom .minus { color: var(--ink); }
+  .rocker.cover-mid .center { color: rgba(0, 0, 0, .72); }
+  .label { text-align: center; }
+  .label span { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .label b { display: block; margin-top: 2px; font-size: 20px; font-weight: 600; }
+
+  .buttons { display: flex; gap: 44px; padding-bottom: 4px; }
+  .round { display: flex; flex-direction: column; align-items: center; gap: 10px; transition: transform .15s; }
+  .round:active { transform: scale(.93); }
+  .round .circle {
+    width: 76px; height: 76px; border-radius: 50%; background: var(--surface-2);
+    display: grid; place-items: center; transition: background-color .2s, color .2s;
+  }
+  .round .circle svg { width: 27px; height: 27px; }
+  .round span:last-child { font-size: 13px; font-weight: 500; color: var(--text-2); }
+  .round.on .circle { background: #fff; color: #000; }
+
+  .hint {
+    display: none; position: relative; width: 100%; margin-top: 14px;
+    padding: 14px 46px 14px 16px; border-radius: 18px; background: var(--surface);
+    font-size: 14px; line-height: 1.4; color: var(--text-2);
+  }
   .hint b { color: var(--text); }
   body.show-hint[data-mode="connected"] .hint { display: block; }
-  body.show-hint[data-mode="connected"] .slider { height: clamp(190px, 30vh, 320px); }
   .hint .close {
-    position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%;
-    background: rgba(255,255,255,.12); color: var(--text); font: 600 20px/34px -apple-system, sans-serif; padding: 0;
+    position: absolute; top: 9px; right: 9px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--surface-2); color: var(--text-2); font-size: 18px; line-height: 30px;
   }
 
-  /* Steuerung erst nutzbar, wenn verbunden */
-  .controls { display: flex; flex-direction: column; gap: 18px; transition: opacity .4s; }
-  body:not([data-mode="connected"]) .controls { opacity: .35; pointer-events: none; }
-  body[data-mode="setup"] .controls, body[data-mode="standalone"] .controls { display: none; }
+  /* ---------- Hinweis-Karte (suchen, erlauben …) ---------- */
+  .card {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(340px, calc(100vw - 48px)); max-height: calc(100dvh - 60px); overflow: auto;
+    padding: 26px 24px 24px; border-radius: 30px; text-align: center;
+    background: rgba(24, 24, 26, .97); border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    transition: opacity .25s, transform .25s;
+  }
+  body[data-mode="connected"] .card { opacity: 0; pointer-events: none; transform: translate(-50%, -48%) scale(.97); }
+  .card-icon { height: 46px; display: grid; place-items: center; margin-bottom: 12px; }
+  .card-icon svg { width: 44px; height: 44px; }
+  .card-icon.orange { color: var(--orange); }
+  .card-icon.red { color: var(--red); }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, .18); border-top-color: #fff;
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .card h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .card p { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+  .card p:empty { display: none; }
+  .card ol { margin: 12px 0 0; padding-left: 20px; text-align: left; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+  .card ol:empty { display: none; }
+  .card li + li { margin-top: 6px; }
+  .card li b { color: var(--text); }
+  .card .primary {
+    display: inline-block; margin-top: 18px; padding: 13px 26px; border-radius: 99px;
+    background: #fff; color: #000; font-size: 17px; font-weight: 600; transition: transform .15s;
+  }
+  .card .primary:active { transform: scale(.95); }
+  .card .primary[hidden] { display: none; }
+
+  /* ---------- Details ---------- */
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, .55);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; max-width: 460px; margin: 0 auto;
+    padding: 10px 20px calc(env(safe-area-inset-bottom) + 20px);
+    border-radius: 24px 24px 0 0; background: var(--surface);
+    transform: translateY(105%); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+  }
+  body.show-details .sheet-backdrop { opacity: 1; pointer-events: auto; }
+  body.show-details .sheet { transform: none; }
+  .sheet .grabber { width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); margin: 0 auto 12px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sheet-head h3 { margin: 0; font-size: 17px; }
+  .sheet-head button { color: #0a84ff; font-size: 17px; font-weight: 600; }
+  .rows { border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+  .row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; font-size: 16px; }
+  .row + .row { border-top: 1px solid rgba(255, 255, 255, .08); }
+  .row span:last-child { color: var(--text-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet .action { width: 100%; margin-top: 14px; padding: 13px; border-radius: 14px; background: var(--surface-2); color: #0a84ff; font-size: 16px; }
+  .sheet .foot { margin: 12px 4px 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 
   @media (max-height: 700px) {
-    main { gap: 13px; padding-top: calc(env(safe-area-inset-top) + 12px); }
-    .controls { gap: 13px; }
-    h1 { font-size: 28px; }
-    .battery { padding: 15px 20px 14px; }
-    .big b { font-size: 52px; }
-    .bar { margin: 12px 0 10px; }
-    .slider { height: clamp(180px, 31vh, 300px); }
-    .pill { height: 50px; }
+    .battery-line { margin-top: 12px; }
+    .controls { gap: 12px; padding-top: 12px; }
+    .rocker { height: clamp(200px, 40vh, 300px); }
+    .round .circle { width: 68px; height: 68px; }
   }
 </style>
 </head>
 <body data-mode="init">
-<div class="glow"><span class="a"></span><span class="b"></span><span class="c"></span></div>
-<div class="shade"></div>
-
 <main>
-  <header>
-    <div class="eyebrow"><span class="dot"></span><span id="connection">Bluetooth</span></div>
-    <h1 id="name">Mac</h1>
-  </header>
+  <button class="pill" id="device" aria-label="Verbindung">
+    <span class="dot"></span>
+    <svg class="laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="4.2" y="5" width="15.6" height="10.6" rx="1.6"/><path d="M1.8 18.4h20.4l-.9 1.4H2.7z" fill="currentColor"/></svg>
+    <span class="name" id="name">Mac</span>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+  </button>
 
-  <section class="card panel" id="panel-setup">
-    <h2>Bluetooth-Erweiterung fehlt</h2>
-    <p>Safari kann von sich aus kein Bluetooth. Das übernimmt die kostenlose Erweiterung <b>beacio</b>:</p>
-    <ol>
-      <li>App <b>„beacio“</b> aus dem App Store laden.</li>
-      <li>Hier in Safari links in der Adressleiste auf das <b>Seitenmenü</b> tippen → <b>„Erweiterungen verwalten“</b> → beacio einschalten.</li>
-      <li>Im Seitenmenü auf <b>beacio</b> tippen → <b>„Auf allen Websites erlauben“</b>.</li>
-      <li>Seite neu laden.</li>
-    </ol>
-    <p class="small">In privaten Tabs sind Erweiterungen immer aus.</p>
-    <button class="primary" id="reload-button">Neu laden</button>
-  </section>
-
-  <section class="card panel" id="panel-standalone">
-    <h2>Bitte in Safari öffnen</h2>
-    <p>Als „Web-App“ lädt iOS keine Safari-Erweiterungen – ohne die geht kein Bluetooth.</p>
-    <ol>
-      <li>Dieses Symbol vom Home-Bildschirm löschen.</li>
-      <li>Link kopieren und in Safari öffnen.</li>
-      <li>Teilen → <b>„Zum Home-Bildschirm“</b>, dabei <b>„Als Web-App öffnen“ ausschalten</b>.</li>
-    </ol>
-    <button class="primary" id="copy-link">Link kopieren</button>
-    <div class="message" id="copy-message"></div>
-  </section>
-
-  <section class="card panel" id="panel-code">
-    <h2>Code vom Mac</h2>
-    <p id="code-error">Der Code passt nicht – bitte den aktuellen Code vom Mac eingeben.</p>
-    <p>Steht in der Mac-Menüleiste beim iPhone-Symbol: <b>„Bluetooth: bereit · Code …“</b></p>
-    <input class="code-input" id="code-input" maxlength="9" placeholder="XXXX-XXXX" inputmode="text"
-           autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
-    <button class="primary" id="code-save">Verbinden</button>
-  </section>
-
-  <section class="card panel" id="panel-connect">
-    <h2>Mit dem Mac verbinden</h2>
-    <p>Die App „Mac Fernbedienung“ muss auf dem Mac laufen, und er sollte in der Nähe sein.</p>
-    <button class="primary" id="connect-button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 4.5V2.5L17 7 7 17"/></svg>
-      <span id="connect-label">Mit Mac verbinden</span>
-    </button>
-    <div class="message" id="connect-message"></div>
-  </section>
+  <div class="battery-line" id="battery-line">
+    <svg class="battery-icon" viewBox="0 0 27 14" aria-hidden="true">
+      <rect x="0.75" y="0.75" width="22.5" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+      <rect x="24.6" y="4.6" width="1.8" height="4.8" rx=".9" fill="currentColor" fill-opacity=".45"/>
+      <rect id="battery-fill" x="2.6" y="2.6" width="0" height="8.8" rx="2" fill="currentColor"/>
+      <path class="bolt" d="M13.4 1.8 8.6 7.6h3.3l-1.1 4.6 4.9-6h-3.3z" fill="#000" stroke="#000" stroke-width=".4" stroke-linejoin="round"/>
+    </svg>
+    <b class="rounded" id="battery-percent"></b>
+    <span id="battery-text"></span>
+  </div>
 
   <div class="controls">
-    <section class="card battery" id="battery">
-      <div class="battery-head">
-        <div class="eyebrow">Akku</div>
-        <svg class="bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.6 2.2 4.8 13.1c-.3.4 0 .9.5.9h5.2l-1.1 7.5c-.1.6.6.9 1 .4l8.8-10.9c.3-.4 0-.9-.5-.9h-5.2l1.1-7.5c.1-.6-.6-.9-1-.4z"/></svg>
-      </div>
-      <div class="big"><b id="battery-percent">–</b><small>%</small></div>
-      <div class="bar"><i id="battery-fill"></i></div>
-      <div class="sub" id="battery-text">Nicht verbunden</div>
-    </section>
-
-    <section class="sliders">
-      <div class="control" id="brightness-control">
-        <div class="label"><span class="eyebrow">Helligkeit</span><b id="brightness-value">–</b></div>
-        <div class="slider" id="brightness-slider" data-kind="brightness">
+    <div class="rockers">
+      <div class="rocker-wrap disabled" id="volume-control">
+        <div class="rocker" id="volume-rocker" data-kind="volume" aria-label="Lautstärke">
           <div class="fill"></div>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>
-            <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
-          </svg>
-        </div>
-        <div class="note" id="brightness-note"></div>
-      </div>
-
-      <div class="control" id="volume-control">
-        <div class="label"><span class="eyebrow">Lautstärke</span><b id="volume-value">–</b></div>
-        <div class="slider" id="volume-slider" data-kind="volume">
-          <div class="fill"></div>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="sym plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg class="sym center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3.5 9.2h3.6L11.8 5v14l-4.7-4.2H3.5z" fill="currentColor"/>
-            <path class="wave w1" d="M15 9.4a3.6 3.6 0 0 1 0 5.2"/>
-            <path class="wave w2" d="M17.6 7a7 7 0 0 1 0 10"/>
-            <path class="wave w3" d="M20.2 4.6a10.4 10.4 0 0 1 0 14.8"/>
+            <path class="w1" d="M15 9.4a3.6 3.6 0 0 1 0 5.2"/>
+            <path class="w2" d="M17.6 7a7 7 0 0 1 0 10"/>
+            <path class="w3" d="M20.2 4.6a10.4 10.4 0 0 1 0 14.8"/>
             <path class="slash" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>
           </svg>
+          <svg class="sym minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
         </div>
-        <div class="note" id="volume-note"></div>
+        <div class="label"><span>Lautstärke</span><b class="rounded" id="volume-value">–</b></div>
       </div>
-    </section>
 
-    <section class="actions">
-      <button class="pill" id="mute">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3.5 9.2h3.6L11.8 5v14l-4.7-4.2H3.5z" fill="currentColor"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>
-        </svg>
+      <div class="rocker-wrap disabled" id="brightness-control">
+        <div class="rocker" id="brightness-rocker" data-kind="brightness" aria-label="Helligkeit">
+          <div class="fill"></div>
+          <svg class="sym plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg class="sym center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/>
+            <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+          </svg>
+          <svg class="sym minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </div>
+        <div class="label"><span>Helligkeit</span><b class="rounded" id="brightness-value">–</b></div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button class="round" id="mute">
+        <span class="circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 9.2h3.6L11.8 5v14l-4.7-4.2H3.5z" fill="currentColor"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>
+          </svg>
+        </span>
         <span>Stumm</span>
       </button>
-      <button class="pill" id="display-off">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4a.6.6 0 0 0-.8-.7 9.6 9.6 0 1 0 12.7 12.7.6.6 0 0 0-.7-.8z"/></svg>
+      <button class="round" id="display-off">
+        <span class="circle">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4a.6.6 0 0 0-.8-.7 9.6 9.6 0 1 0 12.7 12.7.6.6 0 0 0-.7-.8z"/></svg>
+        </span>
         <span>Bildschirm aus</span>
       </button>
-    </section>
+    </div>
 
-    <section class="card hint" id="hint">
-      <button class="close" id="hint-close" aria-label="Hinweis schließen">×</button>
+    <div class="hint" id="hint">
+      <button class="close" id="hint-close" aria-label="Tipp schließen">×</button>
       <b>Tipp:</b> Teilen → „Zum Home-Bildschirm“, dabei <b>„Als Web-App öffnen“ ausschalten</b>.
-    </section>
+    </div>
   </div>
 </main>
+
+<section class="card" id="card" aria-live="polite">
+  <div class="card-icon" id="card-icon"></div>
+  <h2 id="card-title"></h2>
+  <p id="card-text"></p>
+  <ol id="card-steps"></ol>
+  <button class="primary" id="card-button" hidden></button>
+</section>
+
+<div class="sheet-backdrop" id="sheet-backdrop"></div>
+<section class="sheet" id="sheet" aria-label="Verbindung">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3>Verbindung</h3><button id="sheet-done">Fertig</button></div>
+  <div class="rows">
+    <div class="row"><span>Mac</span><span id="detail-name">–</span></div>
+    <div class="row"><span>Status</span><span id="detail-status">–</span></div>
+    <div class="row"><span>Tonausgabe</span><span id="detail-output">–</span></div>
+    <div class="row"><span>Akku</span><span id="detail-battery">–</span></div>
+  </div>
+  <button class="action" id="sheet-reconnect">Verbindung neu aufbauen</button>
+  <p class="foot">Dieses iPhone ist am Mac dauerhaft erlaubt – ganz ohne Code. Entfernen kannst du es am Mac:
+    iPhone-Symbol in der Menüleiste → „Erlaubte iPhones“.</p>
+</section>
 
 <script>
 (() => {
   'use strict';
 
-  // ---------- Protokoll (identisch mit BluetoothProtocol.swift auf dem Mac) ----------
-  const SERVICE = '87a2251a-1edf-490e-9c53-65e241dac849';
-  const STATUS = 'f568a923-98a9-4b0f-99e2-8f9f8eb6536c';
-  const INFO = '85f1d87f-7372-4ae2-8ce7-4045e2eea3ff';
-  const COMMAND = '118524ee-47a0-4376-9820-54414325d402';
-  const OP = { check: 0x00, volume: 0x01, brightness: 0x02, mute: 0x03, displayOff: 0x04 };
+  // ===================== Protokoll (identisch mit RemoteProtocol.swift auf dem Mac) =====================
+  const SERVICE = '51c88aae-4faa-4824-ae83-159822b7979d';
+  const STATUS = 'f9be03b5-1141-4105-b978-495192b1ef7b';
+  const INFO = 'ac4f8f4f-83d9-4976-8cc6-86ef8057980f';
+  const CHALLENGE = 'c169dfdb-3343-4b1f-89da-c51c7d650be2';
+  const COMMAND = 'b9151a28-c449-4408-9f3c-2696d71770c5';
+  const PAIR_MARKER = 0x50;
+  const SIGNED_MARKER = 0x53;
+  const OP = { hello: 0x00, volume: 0x01, brightness: 0x02, mute: 0x03, displayOff: 0x04 };
   const UNKNOWN_MINUTES = 0xffff;
-  const STATUS_LENGTH = 11;
+  const encoder = new TextEncoder();
+  const SALT = encoder.encode('MacFernbedienung-v2');
 
-  const timeouts = Object.assign({ connect: 15000, operation: 8000, extension: 2500 }, window.__remoteTimeouts || {});
+  const timeouts = Object.assign({ connect: 15000, operation: 8000, extension: 2500, approval: 90000, poll: 1500 },
+                                 window.__remoteTimeouts || {});
+
+  // ---------- Bytes ----------
+  function concat(...parts) {
+    let length = 0;
+    for (const part of parts) length += part.length;
+    const out = new Uint8Array(length);
+    let offset = 0;
+    for (const part of parts) { out.set(part, offset); offset += part.length; }
+    return out;
+  }
+  const le32 = (v) => new Uint8Array([v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]);
+  const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const fromHex = (hex) => new Uint8Array((hex.match(/../g) || []).map((h) => parseInt(h, 16)));
+  const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const bytesOf = (view) => new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
+  const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
+
+  // ---------- X25519 (nach TweetNaCl, gemeinfrei) ----------
+  const X25519 = (() => {
+    const gf = (init) => { const r = new Float64Array(16); if (init) r.set(init); return r; };
+    const C121665 = gf([0xdb41, 1]);
+    const BASE = new Uint8Array(32); BASE[0] = 9;
+    function car25519(o) {
+      let c = 1;
+      for (let i = 0; i < 16; i++) {
+        const v = o[i] + c + 65535;
+        c = Math.floor(v / 65536);
+        o[i] = v - c * 65536;
+      }
+      o[0] += c - 1 + 37 * (c - 1);
+    }
+    function sel25519(p, q, b) {
+      const c = ~(b - 1);
+      for (let i = 0; i < 16; i++) { const t = c & (p[i] ^ q[i]); p[i] ^= t; q[i] ^= t; }
+    }
+    function pack25519(o, n) {
+      const m = gf(), t = gf();
+      for (let i = 0; i < 16; i++) t[i] = n[i];
+      car25519(t); car25519(t); car25519(t);
+      for (let j = 0; j < 2; j++) {
+        m[0] = t[0] - 0xffed;
+        for (let i = 1; i < 15; i++) { m[i] = t[i] - 0xffff - ((m[i - 1] >> 16) & 1); m[i - 1] &= 0xffff; }
+        m[15] = t[15] - 0x7fff - ((m[14] >> 16) & 1);
+        const b = (m[15] >> 16) & 1;
+        m[14] &= 0xffff;
+        sel25519(t, m, 1 - b);
+      }
+      for (let i = 0; i < 16; i++) { o[2 * i] = t[i] & 0xff; o[2 * i + 1] = t[i] >> 8; }
+    }
+    function unpack25519(o, n) {
+      for (let i = 0; i < 16; i++) o[i] = n[2 * i] + (n[2 * i + 1] << 8);
+      o[15] &= 0x7fff;
+    }
+    function add(o, a, b) { for (let i = 0; i < 16; i++) o[i] = a[i] + b[i]; }
+    function sub(o, a, b) { for (let i = 0; i < 16; i++) o[i] = a[i] - b[i]; }
+    function mul(o, a, b) {
+      const t = new Float64Array(31);
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) t[i + j] += a[i] * b[j];
+      for (let i = 0; i < 15; i++) t[i] += 38 * t[i + 16];
+      for (let i = 0; i < 16; i++) o[i] = t[i];
+      car25519(o); car25519(o);
+    }
+    function inv25519(o, input) {
+      const c = gf();
+      for (let a = 0; a < 16; a++) c[a] = input[a];
+      for (let a = 253; a >= 0; a--) { mul(c, c, c); if (a !== 2 && a !== 4) mul(c, c, input); }
+      for (let a = 0; a < 16; a++) o[a] = c[a];
+    }
+    function scalarMult(n, p) {
+      const z = new Uint8Array(32);
+      const x = new Float64Array(80);
+      const a = gf(), b = gf(), c = gf(), d = gf(), e = gf(), f = gf();
+      for (let i = 0; i < 31; i++) z[i] = n[i];
+      z[31] = (n[31] & 127) | 64;
+      z[0] &= 248;
+      unpack25519(x, p);
+      for (let i = 0; i < 16; i++) { b[i] = x[i]; d[i] = a[i] = c[i] = 0; }
+      a[0] = d[0] = 1;
+      for (let i = 254; i >= 0; --i) {
+        const r = (z[i >>> 3] >>> (i & 7)) & 1;
+        sel25519(a, b, r); sel25519(c, d, r);
+        add(e, a, c); sub(a, a, c); add(c, b, d); sub(b, b, d);
+        mul(d, e, e); mul(f, a, a); mul(a, c, a); mul(c, b, e);
+        add(e, a, c); sub(a, a, c); mul(b, a, a); sub(c, d, f);
+        mul(a, c, C121665); add(a, a, d); mul(c, c, a); mul(a, d, f);
+        mul(d, b, x); mul(b, e, e);
+        sel25519(a, b, r); sel25519(c, d, r);
+      }
+      for (let i = 0; i < 16; i++) { x[i + 16] = a[i]; x[i + 32] = c[i]; x[i + 48] = b[i]; x[i + 64] = d[i]; }
+      const x32 = x.subarray(32), x16 = x.subarray(16);
+      inv25519(x32, x32);
+      mul(x16, x16, x32);
+      const q = new Uint8Array(32);
+      pack25519(q, x16);
+      return q;
+    }
+    return {
+      publicKey: (privateKey) => scalarMult(privateKey, BASE),
+      shared: (privateKey, publicKey) => scalarMult(privateKey, publicKey),
+    };
+  })();
+
+  // ---------- Schlüssel & Unterschrift (WebCrypto) ----------
+  async function deriveHmacKey(secret, deviceID) {
+    const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: SALT, info: deviceID }, base, 256);
+    return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  }
+
+  async function tag(key, data) {
+    return new Uint8Array(await crypto.subtle.sign('HMAC', key, data)).slice(0, 8);
+  }
+
+  function permille(value) {
+    const v = Number(value);
+    if (!isFinite(v)) return 0;
+    return Math.round(Math.min(1, Math.max(0, v)) * 1000);
+  }
+
+  function commandBody(op, value) {
+    if (op === OP.volume || op === OP.brightness) {
+      const raw = permille(value);
+      return new Uint8Array([op, raw & 0xff, raw >> 8]);
+    }
+    if (op === OP.mute) return new Uint8Array([op, value ? 1 : 0]);
+    return new Uint8Array([op]);
+  }
+
+  async function signedMessage(key, challenge, deviceID, counter, op, value) {
+    const head = concat([SIGNED_MARKER], deviceID, le32(counter));
+    const body = commandBody(op, value);
+    return concat(head, body, await tag(key, concat(challenge, head, body)));
+  }
+
+  function pairRequest(identity, name) {
+    const nameBytes = encoder.encode(name).slice(0, 40);
+    return concat([PAIR_MARKER], identity.id, identity.publicKey, [nameBytes.length], nameBytes);
+  }
 
   function decodeStatus(view) {
-    if (!view || view.byteLength < STATUS_LENGTH) return null;
+    if (!view || view.byteLength < 11) return null;
     const flags = view.getUint8(1);
-    const minutes = (value) => (value === UNKNOWN_MINUTES ? null : value);
+    const minutes = (v) => (v === UNKNOWN_MINUTES ? null : v);
     return {
       battery: flags & 0x01 ? {
         percent: view.getUint8(2),
@@ -344,58 +482,88 @@
     };
   }
 
-  function normalizeCode(text) {
-    return String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // für Tests von außen erreichbar
+  window.__remoteProtocol = { X25519, deriveHmacKey, signedMessage, pairRequest, decodeStatus, commandBody, toHex, fromHex };
+
+  // ===================== Gespeichertes =====================
+  const KEYS = {
+    identity: 'fernbedienung.identity',
+    paired: 'fernbedienung.pairedMacs',
+    name: 'fernbedienung.macName',
+    hint: 'fernbedienung.hintClosed',
+  };
+  const store = {
+    get(key) { try { return localStorage.getItem(key) || ''; } catch (error) { return ''; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (error) { /* privater Modus */ } },
+    remove(key) { try { localStorage.removeItem(key); } catch (error) { /* egal */ } },
+  };
+
+  /** Dieses iPhone: zufällige Geräte-ID + eigener Schlüssel – bleibt gespeichert, damit der Mac es wiedererkennt */
+  function loadIdentity() {
+    try {
+      const saved = JSON.parse(store.get(KEYS.identity) || 'null');
+      if (saved && /^[0-9a-f]{16}$/.test(saved.id) && /^[0-9a-f]{64}$/.test(saved.key)) {
+        const privateKey = fromHex(saved.key);
+        return { id: fromHex(saved.id), privateKey, publicKey: X25519.publicKey(privateKey) };
+      }
+    } catch (error) { /* neu anlegen */ }
+    const id = randomBytes(8);
+    const privateKey = randomBytes(32);
+    store.set(KEYS.identity, JSON.stringify({ id: toHex(id), key: toHex(privateKey) }));
+    return { id, privateKey, publicKey: X25519.publicKey(privateKey) };
   }
 
-  function formatCode(code) {
-    return code.length === 8 ? code.slice(0, 4) + '-' + code.slice(4) : code;
+  function pairedMacs() {
+    try { return JSON.parse(store.get(KEYS.paired) || '[]'); } catch (error) { return []; }
   }
 
-  function encodeCommand(code, op, value) {
-    const bytes = [];
-    for (const char of normalizeCode(code).slice(0, 8)) bytes.push(char.charCodeAt(0));
-    bytes.push(op);
-    if (op === OP.volume || op === OP.brightness) {
-      const raw = Math.round(Math.min(1, Math.max(0, Number(value) || 0)) * 1000);
-      bytes.push(raw & 0xff, raw >> 8);
-    } else if (op === OP.mute) {
-      bytes.push(value ? 1 : 0);
+  function rememberPaired(macKey) {
+    const list = pairedMacs();
+    if (!list.includes(macKey)) {
+      list.push(macKey);
+      store.set(KEYS.paired, JSON.stringify(list));
     }
-    return new Uint8Array(bytes);
   }
 
-  // Für Tests von außen erreichbar
-  window.__remoteProtocol = { decodeStatus, encodeCommand, normalizeCode, formatCode };
+  /** Reste der alten Version mit Code aufräumen */
+  function cleanUpOldVersion() {
+    ['macRemoteCode', 'macRemoteName', 'macRemoteHintClosed'].forEach((key) => store.remove(key));
+    if (/code=/.test(location.hash)) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (error) { /* egal */ }
+    }
+  }
 
-  // ---------- Zustand ----------
+  // ===================== Zustand =====================
   const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const mode = () => document.body.dataset.mode;
   const state = {
-    code: '',
+    identity: null,
     device: null,
     chars: null,
-    status: null,
-    outputDevice: '',
     connecting: false,
     pickNext: false,
+    macKey: '',
+    hmacKey: null,
+    challenge: null,
+    counter: 0,
+    approvalBlocked: false,
+    askAgain: false,
+    approvalRun: 0,
+    status: null,
+    latest: null,
+    outputDevice: '',
+    hold: { volume: 0, brightness: 0 },
+    catchUpTimer: 0,
     lastUpdate: 0,
     failures: 0,
     polling: false,
     pollTimer: 0,
     gattChain: Promise.resolve(),
-    dragging: { brightness: false, volume: false },
-    holdUntil: { brightness: 0, volume: 0 },
-    pending: { brightness: undefined, volume: undefined },
-    inFlight: { brightness: false, volume: false },
+    pending: { volume: undefined, brightness: undefined },
+    inFlight: { volume: false, brightness: false },
     listening: new WeakSet(),
   };
-
-  const store = {
-    get(key) { try { return localStorage.getItem(key) || ''; } catch (error) { return ''; } },
-    set(key, value) { try { localStorage.setItem(key, value); } catch (error) { /* privater Modus */ } },
-  };
-
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function withTimeout(promise, ms) {
     let timer = 0;
@@ -409,39 +577,69 @@
     return Promise.race([Promise.resolve(promise), limit]).finally(() => clearTimeout(timer));
   }
 
-  function setMode(mode, message) {
-    document.body.dataset.mode = mode;
-    $('connection').textContent = {
-      connected: 'Verbunden · Bluetooth', connecting: 'Verbinde …',
-    }[mode] || 'Nicht verbunden';
-    $('connect-message').textContent = message || '';
-    $('connect-label').textContent = mode === 'connecting' ? 'Verbinde …' : 'Mit Mac verbinden';
-    if (mode !== 'connected') stopPolling();
-    if (mode === 'badcode' || mode === 'code') $('code-input').value = '';
+  // ===================== Anzeige: Hinweis-Karte =====================
+  const ICONS = {
+    laptop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4.2" y="5" width="15.6" height="10.6" rx="1.6"/><path d="M1.8 18.4h20.4l-.9 1.4H2.7z" fill="currentColor"/></svg>',
+    pair: '<svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.5" y="3.5" width="18" height="12.5" rx="1.6"/><path d="M0 19.2h21.5l-.8 1.3H.8z" fill="currentColor"/><rect x="23" y="7" width="8" height="14" rx="2" fill="#000"/><path d="M26 9h2"/></svg>',
+    hand: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5.5a1.5 1.5 0 0 1 3 0v8.2c0 4.4-3 7.8-7.4 7.8-2.6 0-4.4-1.2-5.8-3.3L3.2 13.8a1.5 1.5 0 0 1 2.4-1.8L8 14.6V4.5A1.5 1.5 0 0 1 9 4.1z"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2c.6 0 1.1.3 1.4.8l8.2 14.2c.6 1.1-.2 2.4-1.4 2.4H3.8c-1.2 0-2-1.3-1.4-2.4L10.6 4c.3-.5.8-.8 1.4-.8zm-1.1 6v5.2h2.2V9.2zm0 6.6v2.2h2.2v-2.2z"/></svg>',
+    safari: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><path d="M15.8 8.2l-2.4 5.2-5.2 2.4 2.4-5.2z" fill="currentColor" stroke-linejoin="round"/></svg>',
+  };
+
+  const CARDS = {
+    init: { icon: 'spinner', title: 'Einen Moment …' },
+    setup: {
+      icon: 'warn', tone: 'orange', title: 'Bluetooth-Erweiterung fehlt',
+      text: 'Safari kann von sich aus kein Bluetooth. Das übernimmt die kostenlose Erweiterung beacio:',
+      steps: [
+        'App <b>„beacio“</b> aus dem App Store laden.',
+        'Hier in Safari links in der Adressleiste aufs <b>Seitenmenü</b> → <b>„Erweiterungen verwalten“</b> → beacio einschalten.',
+        'Im Seitenmenü auf <b>beacio</b> → <b>„Auf allen Websites erlauben“</b>.',
+        'Seite neu laden. (In privaten Tabs sind Erweiterungen immer aus.)',
+      ],
+      button: 'Neu laden',
+    },
+    standalone: {
+      icon: 'safari', tone: 'orange', title: 'Bitte in Safari öffnen',
+      text: 'Als „Web-App“ lädt iOS keine Safari-Erweiterungen – ohne die geht kein Bluetooth.',
+      steps: [
+        'Dieses Symbol vom Home-Bildschirm löschen.',
+        'Link kopieren und in Safari öffnen.',
+        'Teilen → <b>„Zum Home-Bildschirm“</b>, dabei <b>„Als Web-App öffnen“ ausschalten</b>.',
+      ],
+      button: 'Link kopieren',
+    },
+    disconnected: {
+      icon: 'laptop', title: 'Mit dem Mac verbinden',
+      text: 'Auf dem Mac muss „Mac Fernbedienung“ laufen, und er sollte in der Nähe sein.',
+      button: 'Mit Mac verbinden',
+    },
+    connecting: { icon: 'spinner', title: 'Verbinde …', text: 'Einen Moment.' },
+    approval: {
+      icon: 'pair', title: 'Am Mac auf „Erlauben“ klicken',
+      text: 'Nur beim ersten Mal: Der Mac fragt, ob dieses iPhone ihn steuern darf. Danach nie wieder – ganz ohne Code.',
+    },
+    notallowed: { icon: 'hand', tone: 'orange', title: 'Nicht erlaubt', button: 'Erneut anfragen' },
+  };
+
+  function setMode(newMode, message) {
+    document.body.dataset.mode = newMode;
+    const card = CARDS[newMode];
+    if (card) {
+      const icon = $('card-icon');
+      icon.className = 'card-icon' + (card.tone ? ' ' + card.tone : '');
+      icon.innerHTML = card.icon === 'spinner' ? '<div class="spinner"></div>' : ICONS[card.icon];
+      $('card-title').textContent = newMode === 'connecting' ? 'Verbinde mit ' + $('name').textContent + ' …' : card.title;
+      $('card-text').textContent = message || card.text || '';
+      $('card-steps').innerHTML = (card.steps || []).map((step) => '<li>' + step + '</li>').join('');
+      $('card-button').hidden = !card.button;
+      $('card-button').textContent = card.button || '';
+    }
+    if (newMode !== 'connected') stopPolling();
+    updateDetails();
   }
 
-  const mode = () => document.body.dataset.mode;
-
-  // ---------- Code (aus dem QR-Code oder eingetippt) ----------
-  function readCode() {
-    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-    const query = new URLSearchParams(location.search);
-    const fromLink = normalizeCode(hash.get('code') || query.get('code'));
-    const code = fromLink.length === 8 ? fromLink : normalizeCode(store.get('macRemoteCode'));
-    if (code.length === 8) saveCode(code);
-    return code.length === 8 ? code : '';
-  }
-
-  function saveCode(code) {
-    state.code = code;
-    store.set('macRemoteCode', code);
-    // Code in der Adresse behalten, damit „Zum Home-Bildschirm“ ihn mitnimmt
-    try {
-      history.replaceState(null, '', location.pathname + location.search + '#code=' + code);
-    } catch (error) { /* egal */ }
-  }
-
-  // ---------- Bluetooth ----------
+  // ===================== Bluetooth =====================
   /** Die Erweiterung beacio stellt navigator.bluetooth bereit (ältere Versionen: navigator.beacio) */
   function bluetoothApi() {
     const api = navigator.bluetooth || navigator.beacio;
@@ -471,6 +669,22 @@
       : characteristic.writeValue(bytes);
   }
 
+  /** Unterschriebenen Befehl senden. true = angenommen, false = vom Mac abgelehnt; wirft, wenn die Verbindung weg ist */
+  async function trySigned(chars, op, value) {
+    try {
+      await gatt(async () => {
+        state.counter = (state.counter + 1) >>> 0;   // im Bluetooth-Ablauf hochzählen → Reihenfolge stimmt
+        const message = await signedMessage(state.hmacKey, state.challenge, state.identity.id, state.counter, op, value);
+        return write(chars, message);
+      });
+      return true;
+    } catch (error) {
+      const connected = state.chars === chars && state.device && state.device.gatt.connected;
+      if (!connected || (error && error.name === 'TimeoutError')) throw error;
+      return false;
+    }
+  }
+
   async function knownDevice(bluetooth) {
     if (typeof bluetooth.getDevices !== 'function') return null;
     try {
@@ -483,8 +697,8 @@
 
   function dropConnection(device) {
     state.chars = null;
+    state.approvalRun += 1;
     stopPolling();
-    // bricht auch einen noch laufenden Verbindungsversuch ab
     try { if (device) device.gatt.disconnect(); } catch (error) { /* egal */ }
   }
 
@@ -492,7 +706,6 @@
     if (state.connecting) return;
     const bluetooth = bluetoothApi();
     if (!bluetooth) { setMode('setup'); return; }
-    if (!state.code) { setMode('code'); return; }
 
     state.connecting = true;
     let device = fromTap && state.pickNext ? null : state.device;
@@ -501,10 +714,7 @@
       if (!device && fromTap) {
         setMode('connecting');
         // direkt im Tippen aufrufen – sonst blockiert iOS die Geräteauswahl
-        device = await bluetooth.requestDevice({
-          filters: [{ services: [SERVICE] }],
-          optionalServices: [SERVICE],
-        });
+        device = await bluetooth.requestDevice({ filters: [{ services: [SERVICE] }], optionalServices: [SERVICE] });
       } else if (!device) {
         device = await knownDevice(bluetooth);
         if (!device) { setMode('disconnected'); return; }
@@ -519,57 +729,113 @@
       step = 'connect';
       const server = await withTimeout(device.gatt.connect(), timeouts.connect);
       const service = await withTimeout(server.getPrimaryService(SERVICE), timeouts.operation);
-      const chars = {
-        status: await withTimeout(service.getCharacteristic(STATUS), timeouts.operation),
-        info: await withTimeout(service.getCharacteristic(INFO), timeouts.operation),
-        command: await withTimeout(service.getCharacteristic(COMMAND), timeouts.operation),
-      };
+      const chars = {};
+      for (const [name, uuid] of [['status', STATUS], ['info', INFO], ['challenge', CHALLENGE], ['command', COMMAND]]) {
+        chars[name] = await withTimeout(service.getCharacteristic(uuid), timeouts.operation);
+      }
       state.chars = chars;
 
-      step = 'code';
-      await gatt(() => write(chars, encodeCommand(state.code, OP.check)));
-
-      step = 'read';
-      await readInfo(chars);
-      render(decodeStatus(await gatt(() => chars.status.readValue())));
-      if (!state.listening.has(chars.status)) {
-        chars.status.addEventListener('characteristicvaluechanged', (event) => {
-          if (state.chars !== chars) return;
-          render(decodeStatus(event.target.value));
-        });
-        state.listening.add(chars.status);
-      }
-      try { await gatt(() => chars.status.startNotifications()); } catch (error) { /* dann eben abfragen */ }
-
+      step = 'handshake';
+      const info = await readInfo(chars);
+      if (!info || !info.key) throw new Error('Keine Infos vom Mac');
+      const secret = X25519.shared(state.identity.privateKey, fromBase64(info.key));
+      if (secret.every((byte) => byte === 0)) throw new Error('Ungültiger Schlüssel');
+      state.hmacKey = await deriveHmacKey(secret, state.identity.id);
+      state.macKey = info.key;
+      state.challenge = bytesOf(await gatt(() => chars.challenge.readValue()));
+      state.counter = 0;
       state.pickNext = false;
-      state.failures = 0;
-      setMode('connected');
-      startPolling();
+
+      if (await trySigned(chars, OP.hello)) {
+        await authenticated(chars);
+      } else if (!state.approvalBlocked && (state.askAgain || !pairedMacs().includes(info.key))) {
+        startApproval(chars);   // erstes Mal: Mac fragt den Benutzer
+      } else {
+        showNotAllowed('Dieses iPhone ist am Mac nicht (mehr) erlaubt.');
+      }
     } catch (error) {
-      const stillConnected = !!(device && device.gatt && device.gatt.connected);
       dropConnection(device);
-      if (step === 'code' && stillConnected) {
-        setMode('badcode');
-      } else if (step === 'pick') {
+      if (step === 'pick') {
         setMode('disconnected', error && error.name === 'NotFoundError'
-          ? 'Kein Mac ausgewählt – läuft die App auf dem Mac?'
+          ? 'Kein Mac ausgewählt – läuft „Mac Fernbedienung“ auf dem Mac?'
           : 'Bluetooth-Auswahl fehlgeschlagen. Bitte noch einmal versuchen.');
       } else {
         state.pickNext = true;   // beim nächsten Tippen neu auswählen lassen
-        setMode('disconnected', 'Keine Verbindung – läuft die App auf dem Mac, und ist er in der Nähe?');
+        setMode('disconnected', 'Keine Verbindung – läuft „Mac Fernbedienung“, und ist der Mac in der Nähe?');
       }
     } finally {
       state.connecting = false;
     }
   }
 
+  async function startApproval(chars) {
+    state.askAgain = false;
+    state.approvalRun += 1;
+    const run = state.approvalRun;
+    setMode('approval');
+    try {
+      await gatt(() => write(chars, pairRequest(state.identity, 'iPhone')));
+    } catch (error) {
+      const stillConnected = state.chars === chars && state.device && state.device.gatt.connected;
+      if (stillConnected && run === state.approvalRun) {
+        showNotAllowed('Der Mac nimmt gerade keine Anfrage an – bitte gleich noch einmal versuchen.');
+      }
+      return;
+    }
+    const deadline = Date.now() + timeouts.approval;
+    while (Date.now() < deadline) {
+      await sleep(timeouts.poll);
+      if (state.chars !== chars || run !== state.approvalRun || mode() !== 'approval') return;
+      let ok = false;
+      try { ok = await trySigned(chars, OP.hello); } catch (error) { return; }   // Verbindung weg
+      if (ok) {
+        await authenticated(chars);
+        return;
+      }
+    }
+    if (state.chars === chars && run === state.approvalRun) {
+      showNotAllowed('Am Mac wurde nichts erlaubt. Läuft dort „Mac Fernbedienung“?');
+    }
+  }
+
+  function showNotAllowed(message) {
+    state.approvalBlocked = true;
+    dropConnection(state.device);
+    setMode('notallowed', message);
+  }
+
+  /** „Erneut anfragen“: neu verbinden und den Mac wieder fragen */
+  function retry() {
+    state.approvalBlocked = false;
+    state.askAgain = true;
+    connect(true);
+  }
+
+  async function authenticated(chars) {
+    rememberPaired(state.macKey);
+    state.approvalBlocked = false;
+    state.askAgain = false;
+    state.failures = 0;
+    setMode('connected');
+    if (!state.listening.has(chars.status)) {
+      chars.status.addEventListener('characteristicvaluechanged', (event) => {
+        if (state.chars === chars) receive(decodeStatus(event.target.value));
+      });
+      state.listening.add(chars.status);
+    }
+    try { receive(decodeStatus(await gatt(() => chars.status.readValue()))); } catch (error) { /* Abfrage holt es nach */ }
+    try { await gatt(() => chars.status.startNotifications()); } catch (error) { /* dann eben abfragen */ }
+    startPolling();
+  }
+
   function onDisconnected() {
     if (!state.chars || state.connecting) return;   // schon erledigt oder connect() kümmert sich
-    const wasConnected = mode() === 'connected';
+    const wasActive = mode() === 'connected' || mode() === 'approval';
     state.chars = null;
+    state.approvalRun += 1;
     setMode('disconnected', 'Verbindung getrennt.');
     // einmal automatisch neu verbinden (z. B. kurz außer Reichweite)
-    if (wasConnected) {
+    if (wasActive) {
       setTimeout(() => {
         if (mode() === 'disconnected' && !document.hidden) connect(false);
       }, 1500);
@@ -583,15 +849,18 @@
 
   async function readInfo(chars) {
     try {
-      const view = await gatt(() => chars.info.readValue());
-      const text = new TextDecoder().decode(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
-      const info = JSON.parse(text);
-      if (info.name) {
+      const info = JSON.parse(new TextDecoder().decode(bytesOf(await gatt(() => chars.info.readValue()))));
+      if (info.name && info.name !== $('name').textContent) {
         $('name').textContent = info.name;
-        store.set('macRemoteName', info.name);
+        store.set(KEYS.name, info.name);
       }
       state.outputDevice = info.device || '';
-    } catch (error) { /* Name ist nicht wichtig */ }
+      updateDetails();
+      return info;
+    } catch (error) {
+      if (state.chars !== chars) throw error;
+      return null;
+    }
   }
 
   function startPolling() {
@@ -599,13 +868,13 @@
     let ticks = 0;
     state.pollTimer = setInterval(async () => {
       const chars = state.chars;
-      if (!chars || state.polling) return;
+      if (!chars || state.polling || mode() !== 'connected') return;
       state.polling = true;
       ticks += 1;
       try {
         // Sicherheitsnetz, falls Benachrichtigungen ausbleiben
         if (Date.now() - state.lastUpdate > 4000) {
-          render(decodeStatus(await gatt(() => chars.status.readValue())));
+          receive(decodeStatus(await gatt(() => chars.status.readValue())));
         }
         if (ticks % 10 === 0) await readInfo(chars);
         state.failures = 0;
@@ -623,30 +892,46 @@
     state.pollTimer = 0;
   }
 
+  /** Befehl senden; wird er abgelehnt, prüfen, ob das iPhone noch erlaubt ist */
   async function send(op, value) {
     const chars = state.chars;
-    if (!chars) throw new Error('nicht verbunden');
+    if (!chars || mode() !== 'connected') return;
     try {
-      await gatt(() => write(chars, encodeCommand(state.code, op, value)));
-    } catch (error) {
-      const device = state.device;
-      if (state.chars === chars && device && device.gatt.connected) {
-        // Verbindung steht, aber der Befehl wurde abgelehnt → stimmt der Code noch?
-        try {
-          await gatt(() => write(chars, encodeCommand(state.code, OP.check)));
-        } catch (checkError) {
-          if (state.chars === chars && device.gatt.connected) {
-            dropConnection(device);
-            setMode('badcode');
-          }
-        }
+      if (await trySigned(chars, op, value)) return;
+      if (!(await trySigned(chars, OP.hello)) && state.chars === chars) {
+        showNotAllowed('Dieses iPhone ist am Mac nicht mehr erlaubt.');
       }
-      throw error;
-    }
+    } catch (error) { /* Verbindung weg – gattserverdisconnected kümmert sich */ }
   }
 
-  // ---------- Anzeige ----------
-  const percentText = (value) => Math.round(value * 100) + ' %';
+  // ===================== Werte vom Mac =====================
+  function receive(status) {
+    if (!status) return;
+    state.latest = status;
+    state.lastUpdate = Date.now();
+    applyStatus();
+  }
+
+  /** Während ein Regler bewegt wird, zählt der Wert auf dem iPhone (sonst springt er zurück) */
+  function applyStatus() {
+    const remote = state.latest;
+    if (!remote) return;
+    const now = Date.now();
+    const shown = Object.assign({}, remote);
+    if (now < state.hold.volume && state.status && state.status.volume) shown.volume = state.status.volume;
+    if (now < state.hold.brightness && state.status && state.status.brightness) shown.brightness = state.status.brightness;
+    state.status = shown;
+    render();
+  }
+
+  function hold(kind) {
+    state.hold[kind] = Date.now() + 1200;
+    clearTimeout(state.catchUpTimer);
+    state.catchUpTimer = setTimeout(applyStatus, 1300);   // danach den echten Mac-Wert übernehmen
+  }
+
+  // ===================== Anzeige =====================
+  const percent = (value) => Math.round(value * 100) + ' %';
 
   function durationText(minutes) {
     if (minutes < 60) return minutes + ' Min.';
@@ -654,78 +939,103 @@
   }
 
   function batteryText(battery) {
-    if (battery.charging) {
-      return battery.minutesToFull ? 'Lädt · voll in ' + durationText(battery.minutesToFull) : 'Lädt';
-    }
-    if (battery.onAC) {
-      return battery.charged || battery.percent >= 100 ? 'Am Netzteil · voll geladen' : 'Am Netzteil · lädt gerade nicht';
-    }
-    return battery.minutesToEmpty ? 'Akku · noch ' + durationText(battery.minutesToEmpty) : 'Akku';
+    if (battery.charging) return battery.minutesToFull ? 'Lädt · voll in ' + durationText(battery.minutesToFull) : 'Lädt';
+    if (battery.onAC) return battery.charged || battery.percent >= 100 ? 'Am Netzteil · voll' : 'Am Netzteil';
+    return battery.minutesToEmpty ? 'Noch ' + durationText(battery.minutesToEmpty) : 'Akku';
   }
 
-  function renderBattery(battery) {
-    const card = $('battery');
-    if (!battery) {
-      $('battery-percent').textContent = '–';
-      $('battery-fill').style.width = '0%';
-      $('battery-text').textContent = 'Kein Akku – der Mac läuft am Netzteil';
-      card.classList.remove('charging', 'low', 'critical');
+  function renderBattery(status) {
+    const line = $('battery-line');
+    const battery = status && status.battery;
+    line.classList.toggle('charging', !!(battery && battery.charging));
+    line.classList.toggle('low', !!(battery && !battery.onAC && battery.percent <= 20 && battery.percent > 10));
+    line.classList.toggle('critical', !!(battery && !battery.onAC && battery.percent <= 10));
+    line.classList.toggle('empty', !battery);
+    if (!status) {
+      $('battery-percent').textContent = '';
+      $('battery-text').textContent = '';
+      $('battery-fill').setAttribute('width', '0');
       return;
     }
-    $('battery-percent').textContent = battery.percent;
-    $('battery-fill').style.width = battery.percent + '%';
+    if (!battery) {
+      $('battery-percent').textContent = '';
+      $('battery-text').textContent = 'Kein Akku – am Netzteil';
+      $('battery-fill').setAttribute('width', '0');
+      return;
+    }
+    $('battery-percent').textContent = battery.percent + ' %';
     $('battery-text').textContent = batteryText(battery);
-    card.classList.toggle('charging', battery.charging);
-    card.classList.toggle('low', !battery.onAC && battery.percent <= 20);
-    card.classList.toggle('critical', !battery.onAC && battery.percent <= 10);
+    $('battery-fill').setAttribute('width', String((18.8 * Math.min(100, battery.percent) / 100).toFixed(2)));
   }
 
-  function updateSpeakerIcon(value, muted) {
-    const icon = $('volume-slider').querySelector('.icon');
-    const level = muted ? -1 : value === 0 ? 0 : value < 0.34 ? 1 : value < 0.67 ? 2 : 3;
-    icon.querySelector('.w1').style.display = level >= 1 ? '' : 'none';
-    icon.querySelector('.w2').style.display = level >= 2 ? '' : 'none';
-    icon.querySelector('.w3').style.display = level >= 3 ? '' : 'none';
-    icon.querySelector('.slash').style.display = level < 0 ? '' : 'none';
-  }
-
-  function showSliderValue(kind, value) {
-    const slider = $(kind + '-slider');
-    slider.style.setProperty('--v', value.toFixed(3));
-    slider.classList.toggle('covered', value > 0.16);
+  function showLevel(kind, value) {
+    const rocker = $(kind + '-rocker');
+    rocker.style.setProperty('--v', value.toFixed(3));
+    rocker.classList.toggle('cover-top', value > 0.86);
+    rocker.classList.toggle('cover-mid', value > 0.5);
+    rocker.classList.toggle('cover-bottom', value > 0.13);
     const muted = $(kind + '-control').classList.contains('muted');
-    $(kind + '-value').textContent = kind === 'volume' && muted ? 'Stumm' : percentText(value);
-    if (kind === 'volume') updateSpeakerIcon(value, muted);
+    $(kind + '-value').textContent = kind === 'volume' && muted ? 'Stumm' : percent(value);
+    if (kind === 'volume') {
+      const level = muted ? -1 : value <= 0 ? 0 : value < 0.34 ? 1 : value < 0.67 ? 2 : 3;
+      const icon = rocker.querySelector('.center');
+      icon.querySelector('.w1').style.display = level >= 1 ? '' : 'none';
+      icon.querySelector('.w2').style.display = level >= 2 ? '' : 'none';
+      icon.querySelector('.w3').style.display = level >= 3 ? '' : 'none';
+      icon.querySelector('.slash').style.display = level < 0 ? '' : 'none';
+    }
   }
 
-  function renderControl(kind, available, value, note) {
+  function renderRocker(kind, available, value) {
     $(kind + '-control').classList.toggle('disabled', !available);
-    $(kind + '-note').textContent = note || '';
     if (!available) {
+      showLevel(kind, 0);
       $(kind + '-value').textContent = '–';
       return;
     }
-    const busy = state.dragging[kind] || state.pending[kind] !== undefined || Date.now() < state.holdUntil[kind];
-    if (!busy) showSliderValue(kind, value);
+    showLevel(kind, value);
   }
 
-  function render(status) {
-    if (!status) return;
-    state.status = status;
-    state.lastUpdate = Date.now();
-    renderBattery(status.battery);
-    const brightness = status.brightness;
-    renderControl('brightness', !!brightness, brightness ? brightness.value : 0,
-                  brightness ? '' : 'Nicht verfügbar – Display zugeklappt?');
-    const volume = status.volume;
+  function render() {
+    const status = state.status;
+    renderBattery(status);
+    const volume = status && status.volume;
     $('volume-control').classList.toggle('muted', !!(volume && volume.muted));
-    renderControl('volume', !!(volume && volume.adjustable), volume ? volume.value : 0,
-                  volume ? state.outputDevice : 'Kein Ausgabegerät');
+    renderRocker('volume', !!(volume && volume.adjustable), volume ? volume.value : 0);
+    const brightness = status && status.brightness;
+    renderRocker('brightness', !!brightness, brightness ? brightness.value : 0);
     $('mute').classList.toggle('on', !!(volume && volume.muted));
-    $('mute').disabled = !volume;
+    updateDetails();
   }
 
-  // ---------- Regler ----------
+  function updateDetails() {
+    const statusText = {
+      init: 'Startet …', setup: 'Bluetooth-Erweiterung fehlt', standalone: 'Bitte in Safari öffnen',
+      disconnected: 'Nicht verbunden', connecting: 'Verbinde …', approval: 'Wartet auf „Erlauben“ am Mac',
+      notallowed: 'Nicht erlaubt', connected: 'Verbunden über Bluetooth',
+    }[mode()] || '–';
+    $('detail-name').textContent = $('name').textContent;
+    $('detail-status').textContent = statusText;
+    $('detail-output').textContent = state.outputDevice || '–';
+    const battery = state.status && state.status.battery;
+    $('detail-battery').textContent = battery ? battery.percent + ' % · ' + batteryText(battery) : '–';
+  }
+
+  // ===================== Bedienung =====================
+  const STEP = 1 / 16;
+
+  function setLevel(kind, value) {
+    if (mode() !== 'connected' || !state.status || !state.status[kind]) return;
+    const v = Math.min(1, Math.max(0, value));
+    hold(kind);
+    const current = state.status[kind];
+    state.status = Object.assign({}, state.status, {
+      [kind]: Object.assign({}, current, { value: v }, kind === 'volume' && v > 0 ? { muted: false } : {}),
+    });
+    render();
+    queueSend(kind, v);
+  }
+
   function queueSend(kind, value) {
     state.pending[kind] = value;
     if (!state.inFlight[kind]) sendNext(kind);
@@ -736,113 +1046,108 @@
     if (value === undefined) return;
     state.pending[kind] = undefined;
     state.inFlight[kind] = true;
-    try {
-      await send(kind === 'volume' ? OP.volume : OP.brightness, value);
-    } catch (error) { /* Anzeige korrigiert sich mit dem nächsten Status */ }
+    await send(kind === 'volume' ? OP.volume : OP.brightness, value);
     state.inFlight[kind] = false;
     if (state.pending[kind] !== undefined) sendNext(kind);
   }
 
-  function setUpSlider(kind) {
-    const slider = $(kind + '-slider');
-    const valueAt = (event) => {
-      const rect = slider.getBoundingClientRect();
-      return Math.min(1, Math.max(0, (rect.bottom - event.clientY) / rect.height));
-    };
-    const update = (event) => {
-      const value = valueAt(event);
-      showSliderValue(kind, value);
-      queueSend(kind, value);
-    };
-    slider.addEventListener('pointerdown', (event) => {
-      if ($(kind + '-control').classList.contains('disabled')) return;
+  function setUpRocker(kind) {
+    const rocker = $(kind + '-rocker');
+    let start = null;
+    rocker.addEventListener('pointerdown', (event) => {
+      if (mode() !== 'connected' || $(kind + '-control').classList.contains('disabled')) return;
       event.preventDefault();
-      try { slider.setPointerCapture(event.pointerId); } catch (error) { /* egal */ }
-      state.dragging[kind] = true;
-      slider.classList.add('active');
-      update(event);
+      try { rocker.setPointerCapture(event.pointerId); } catch (error) { /* egal */ }
+      const value = state.status && state.status[kind] ? state.status[kind].value : 0;
+      start = { y: event.clientY, value, dragging: false };
+      rocker.classList.add('active');
     });
-    slider.addEventListener('pointermove', (event) => {
-      if (state.dragging[kind]) update(event);
+    rocker.addEventListener('pointermove', (event) => {
+      if (!start) return;
+      const dy = event.clientY - start.y;
+      if (!start.dragging && Math.abs(dy) <= 6) return;   // erst ab ein paar Punkten zählt es als Ziehen
+      start.dragging = true;
+      setLevel(kind, start.value - dy / rocker.getBoundingClientRect().height);
     });
-    const finish = () => {
-      if (!state.dragging[kind]) return;
-      state.dragging[kind] = false;
-      state.holdUntil[kind] = Date.now() + 1500;
-      slider.classList.remove('active');
+    const finish = (event) => {
+      if (!start) return;
+      if (!start.dragging && event.type === 'pointerup') {
+        // Tippen: obere Hälfte = lauter/heller, untere Hälfte = leiser/dunkler
+        const rect = rocker.getBoundingClientRect();
+        const up = event.clientY < rect.top + rect.height / 2;
+        const snapped = Math.round(start.value / STEP) * STEP;
+        setLevel(kind, snapped + (up ? STEP : -STEP));
+      }
+      start = null;
+      rocker.classList.remove('active');
     };
-    slider.addEventListener('pointerup', finish);
-    slider.addEventListener('pointercancel', finish);
-    slider.addEventListener('lostpointercapture', finish);
+    rocker.addEventListener('pointerup', finish);
+    rocker.addEventListener('pointercancel', finish);
   }
 
-  // ---------- Start ----------
   function setUpButtons() {
-    $('reload-button').addEventListener('click', () => location.reload());
-    $('connect-button').addEventListener('click', () => connect(true));
-
-    const saveTypedCode = () => {
-      const code = normalizeCode($('code-input').value);
-      if (code.length !== 8) {
-        $('code-input').focus();
-        return;
-      }
-      saveCode(code);
-      $('code-input').blur();
-      connect(true);   // Tippen zählt als Geste → Geräteauswahl darf sich öffnen
-    };
-    $('code-save').addEventListener('click', saveTypedCode);
-    $('code-input').addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') saveTypedCode();
-    });
-    $('code-input').addEventListener('input', () => {
-      const code = normalizeCode($('code-input').value).slice(0, 8);
-      const formatted = code.length > 4 ? code.slice(0, 4) + '-' + code.slice(4) : code;
-      if ($('code-input').value !== formatted) $('code-input').value = formatted;
-    });
-
-    $('copy-link').addEventListener('click', async () => {
-      const link = location.href;
-      try {
-        await navigator.clipboard.writeText(link);
-        $('copy-message').textContent = 'Kopiert – jetzt in Safari einfügen.';
-      } catch (error) {
-        $('copy-message').textContent = link;
+    $('card-button').addEventListener('click', () => {
+      switch (mode()) {
+        case 'disconnected': connect(true); break;   // direkt aus dem Tippen (für die Geräteauswahl)
+        case 'notallowed': retry(); break;
+        case 'setup': location.reload(); break;
+        case 'standalone': copyLink(); break;
+        default: break;
       }
     });
 
-    $('mute').addEventListener('click', async () => {
+    $('mute').addEventListener('click', () => {
       const volume = state.status && state.status.volume;
-      if (!volume || !state.chars) return;
-      volume.muted = !volume.muted;
-      $('mute').classList.toggle('on', volume.muted);
-      $('volume-control').classList.toggle('muted', volume.muted);
-      showSliderValue('volume', volume.value);
-      try { await send(OP.mute, volume.muted); } catch (error) { /* egal */ }
+      if (mode() !== 'connected' || !volume) return;
+      const muted = !volume.muted;
+      hold('volume');
+      state.status = Object.assign({}, state.status, { volume: Object.assign({}, volume, { muted }) });
+      render();
+      send(OP.mute, muted);
     });
-    $('display-off').addEventListener('click', async () => {
-      if (!state.chars) return;
+    $('display-off').addEventListener('click', () => {
+      if (mode() !== 'connected') return;
       $('display-off').classList.add('on');
-      setTimeout(() => $('display-off').classList.remove('on'), 700);
-      try { await send(OP.displayOff); } catch (error) { /* egal */ }
+      setTimeout(() => $('display-off').classList.remove('on'), 600);
+      send(OP.displayOff);
     });
 
-    if (!store.get('macRemoteHintClosed')) document.body.classList.add('show-hint');
+    if (!store.get(KEYS.hint)) document.body.classList.add('show-hint');
     $('hint-close').addEventListener('click', () => {
       document.body.classList.remove('show-hint');
-      store.set('macRemoteHintClosed', '1');
+      store.set(KEYS.hint, '1');
     });
 
-    // Nach der Rückkehr zu Safari einmal neu verbinden (iOS pausiert Bluetooth im Hintergrund)
+    const closeDetails = () => document.body.classList.remove('show-details');
+    $('device').addEventListener('click', () => { updateDetails(); document.body.classList.add('show-details'); });
+    $('sheet-done').addEventListener('click', closeDetails);
+    $('sheet-backdrop').addEventListener('click', closeDetails);
+    $('sheet-reconnect').addEventListener('click', () => {
+      closeDetails();
+      if (!bluetoothApi()) return;
+      dropConnection(state.device);
+      state.approvalBlocked = false;
+      connect(true);
+    });
+
+    // Zurück in Safari: einmal neu verbinden (iOS pausiert Bluetooth im Hintergrund)
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && mode() === 'disconnected' && state.device && !state.pickNext) {
-        connect(false);
-      }
+      if (!document.hidden && mode() === 'disconnected' && state.device && !state.pickNext) connect(false);
     });
   }
 
+  async function copyLink() {
+    const link = location.origin + location.pathname;
+    try {
+      await navigator.clipboard.writeText(link);
+      $('card-text').textContent = 'Kopiert – jetzt in Safari einfügen.';
+    } catch (error) {
+      $('card-text').textContent = link;
+    }
+  }
+
+  // ===================== Start =====================
   async function startBluetooth(bluetooth) {
-    if (!state.code) { setMode('code'); return; }
     let available = true;
     if (typeof bluetooth.getAvailability === 'function') {
       try { available = await withTimeout(bluetooth.getAvailability(), 3000); } catch (error) { available = true; }
@@ -852,15 +1157,18 @@
       return;
     }
     setMode('disconnected');
-    connect(false);   // verbindet nur, wenn das iPhone den Mac schon kennt
+    connect(false);   // verbindet nur, wenn Safari den Mac schon kennt
   }
 
   async function start() {
-    setUpSlider('brightness');
-    setUpSlider('volume');
+    cleanUpOldVersion();
+    setUpRocker('volume');
+    setUpRocker('brightness');
     setUpButtons();
-    $('name').textContent = store.get('macRemoteName') || 'Mac';
-    state.code = readCode();
+    $('name').textContent = store.get(KEYS.name) || 'Mac';
+    state.identity = loadIdentity();
+    setMode('init');
+    render();
 
     const standalone = isStandalone();
     const bluetooth = await waitForBluetooth(standalone ? 1200 : timeouts.extension);
